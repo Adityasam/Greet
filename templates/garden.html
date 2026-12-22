@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7d9c9">
+{% if link %}
+<title>Good morning, {{ link.to_name }} ☀️</title>
+<meta name="description" content="{{ (link.from_name ~ ' sent you') if link.from_name else 'Someone sent you' }} a little morning garden. Open the curtains and water it.">
+<meta property="og:title" content="Good morning, {{ link.to_name }} ☀️">
+<meta property="og:description" content="{{ (link.from_name ~ ' sent you') if link.from_name else 'Someone sent you' }} a little morning garden. Open the curtains and water it to bloom today's message.">
+<meta name="robots" content="noindex">
+{% else %}
+<title>Good Morning ☀️ · a little garden for your day</title>
+<meta name="description" content="Open the curtains, water today's flowers and get a warm good-morning message. Send one to someone you love.">
+<meta property="og:title" content="Good Morning ☀️">
+<meta property="og:description" content="Open the curtains, water today's flowers and get a warm good-morning message.">
+{% endif %}
+<meta property="og:image" content="{{ url_for('static', filename='og.png', _external=True) }}">
+<link rel="icon" href="{{ asset('icon.svg') }}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('garden.css') }}">
+</head>
+<body data-link="{{ link.id if link else '' }}" data-to="{{ link.to_name if link else '' }}" data-from="{{ link.from_name if link else '' }}" data-msg="{{ link.msg if link and link.msg is not none else '' }}">
+<main id="stage" aria-label="Morning garden">
+  <div id="world"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <div id="curtains" aria-hidden="true">
+    <div class="glow"></div>
+    <div class="curtain left"></div>
+    <div class="curtain right"></div>
+    <div class="valance"></div>
+  </div>
+
+  <div id="hint" class="pill" hidden><span class="arrows">⟵ ⟶</span> Drag the curtains open</div>
+  <div id="water-hint" class="pill" hidden>Press &amp; hold to water 💧</div>
+
+  <div id="sleep" class="panel" hidden>
+    <div class="moon">🌙</div>
+    <h1>The garden is still asleep</h1>
+    <p id="sleep-text">It wakes up at 6:00 AM.</p>
+    <p class="countdown" id="countdown"></p>
+  </div>
+
+  <section id="card" class="panel" hidden aria-live="polite">
+    <p class="date" id="card-date"></p>
+    <h1 id="card-title">Good morning ☀️</h1>
+    <p id="card-message"></p>
+    <p class="from" id="card-from" hidden></p>
+  </section>
+</main>
+<noscript><p style="padding:2rem;text-align:center">This little garden needs JavaScript to bloom.</p></noscript>
+<script src="{{ asset('messages.js') }}"></script>
+<script src="{{ asset('garden.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7d9c9">
+<title>Send a greeting 💌</title>
+<meta name="description" content="Make a little morning garden for someone. The link blooms only today.">
+<link rel="icon" href="{{ asset('icon.svg') }}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('garden.css') }}">
+<style>
+  /* body must not be its own scroll container: garden.css gives it overscroll-behavior: none, which would stop the wheel chaining to the page */
+  html, body { overflow: visible; height: auto; min-height: 100%; }
+  body { background: linear-gradient(180deg, #bfe0f2 0%, #fde4d6 55%, #d6eed6 100%); min-height: 100vh; -webkit-user-select: auto; user-select: auto; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 32px 18px 60px; }
+  .create { position: static; transform: none; width: auto; text-align: left; }
+  .create h1 { text-align: center; }
+  .lead { text-align: center; color: var(--ink-soft); margin: 0 0 22px; line-height: 1.5; }
+  label { display: block; font-weight: 700; font-size: 14px; margin: 0 0 6px; color: #7b5a69; }
+  input { width: 100%; padding: 14px 16px; border-radius: 16px; border: 1.5px solid #f1d3dc; background: #fff; font: 600 16px var(--body); color: var(--ink); margin-bottom: 16px; outline: none; }
+  input:focus { border-color: var(--rose-deep); box-shadow: 0 0 0 4px rgba(229, 143, 166, 0.15); }
+  .btn { width: 100%; justify-content: center; padding: 15px 20px; font-size: 16px; }
+  .err { background: #fde2e7; color: #b4405f; padding: 10px 14px; border-radius: 12px; margin: 0 0 14px; font-weight: 600; }
+  .result { margin-top: 18px; padding: 16px; border-radius: 20px; background: #fff7f9; box-shadow: inset 0 0 0 1.5px #f6d6df; }
+  .result .to { font-family: var(--display); font-size: 20px; margin: 0 0 8px; }
+  .linkbox { display: flex; gap: 8px; }
+  .linkbox input { margin: 0; font-size: 14px; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row .btn { padding: 12px 10px; font-size: 14px; }
+  .wa { background: #25d366; box-shadow: 0 10px 24px rgba(37, 211, 102, 0.3); }
+  .note { font-size: 13px; color: var(--ink-soft); margin: 10px 0 0; text-align: center; }
+  h2 { font-family: var(--display); font-size: 20px; margin: 30px 0 10px; color: #6b4b5a; }
+  .sent { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .sent li { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 250, 245, 0.9); }
+  .sent .name { flex: 1; font-weight: 700; }
+  .sent .state { font-size: 13px; color: var(--ink-soft); }
+  .sent .state.opened { color: #3f9a62; }
+  .sent button { border: 0; background: none; color: var(--rose-deep); font: 700 14px var(--body); cursor: pointer; }
+  .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin: 0 0 16px; border-radius: 999px; background: rgba(229, 143, 166, 0.12); }
+  .kinds button { border: 0; border-radius: 999px; padding: 10px 8px; background: transparent; font: 700 15px var(--body); color: #7b5a69; cursor: pointer; transition: background 0.25s, color 0.25s; }
+  .kinds button[aria-checked="true"] { background: #fff; color: #6b4b5a; box-shadow: 0 4px 12px rgba(120, 70, 90, 0.15); }
+  body.is-night .kinds button[aria-checked="true"] { background: #2a2a52; color: #ffd98a; }
+  body.is-night { background: linear-gradient(180deg, #141a36 0%, #2d2b55 55%, #4a3a66 100%); }
+  body.is-night h2 { color: #ffd98a; }
+  .msg-preview { margin: 0 0 18px; padding: 16px 16px 12px; border-radius: 18px; background: #fffdf9; text-align: center;
+    box-shadow: inset 0 0 0 1.5px #f1d3dc; }
+  .msg-title { margin: 0 0 6px; font-family: var(--display); font-size: 19px; color: #6b4b5a; }
+  .msg-text { margin: 0 0 10px; line-height: 1.55; color: var(--ink); min-height: 3em; transition: opacity 0.2s; }
+  .msg-text.fade { opacity: 0; }
+  .msg-change { border: 0; background: rgba(229, 143, 166, 0.12); color: var(--rose-deep); font: 700 14px var(--body);
+    padding: 8px 16px; border-radius: 999px; cursor: pointer; }
+  .msg-change:active { transform: scale(0.96); }
+  .result .quote { margin: 10px 0 0; font-size: 14px; color: var(--ink-soft); font-style: italic; line-height: 1.5; }
+  .back { display: block; text-align: center; margin-top: 26px; color: #7b5a69; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel create">
+    <h1 id="page-title">Send a good morning 💌</h1>
+    <div class="kinds" role="radiogroup" aria-label="Greeting">
+      <button type="button" role="radio" data-kind="morning" aria-checked="true">☀️ Good morning</button>
+      <button type="button" role="radio" data-kind="night" aria-checked="false">🌙 Good night</button>
+    </div>
+    <p class="lead" id="lead"></p>
+    <form id="form" autocomplete="off">
+      <p class="err" id="err" hidden></p>
+      <label for="to">Who is it for?</label>
+      <input id="to" name="to" maxlength="40" required placeholder="Maa, Priya, Rahul…">
+      <label for="from">From (your name)</label>
+      <input id="from" name="from" maxlength="40" placeholder="Optional">
+      <label>Their message</label>
+      <div class="msg-preview">
+        <p class="msg-title" id="msg-title">Good morning ☀️</p>
+        <p class="msg-text" id="msg-text" aria-live="polite"></p>
+        <button class="msg-change" id="msg-change" type="button">↻ Change message</button>
+      </div>
+      <button class="btn" id="go" type="submit">🌱 Create today's link</button>
+    </form>
+    <div class="result" id="result" hidden>
+      <p class="to" id="res-to"></p>
+      <div class="linkbox"><input id="res-url" readonly aria-label="Greeting link"></div>
+      <div class="row">
+        <button class="btn ghost" id="copy" type="button">Copy link</button>
+        <a class="btn wa" id="wa" target="_blank" rel="noopener">Send on WhatsApp</a>
+      </div>
+      <p class="quote" id="res-msg"></p>
+      <p class="note" id="res-note"></p>
+    </div>
+  </div>
+
+  <h2 id="sent-title" hidden>Today's greetings</h2>
+  <ul class="sent" id="sent"></ul>
+</div>
+<script src="{{ asset('messages.js') }}"></script>
+<script src="{{ asset('night-messages.js') }}"></script>
+<script src="{{ asset('create.js') }}"></script>
+</body>
+</html>

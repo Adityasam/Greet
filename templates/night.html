@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2140">
+<title>Good night, {{ link.to_name }} 🌙</title>
+<meta name="description" content="{{ (link.from_name ~ ' left') if link.from_name else 'Someone left' }} a little lantern on the balcony for you. Slide the door open.">
+<meta property="og:title" content="Good night, {{ link.to_name }} 🌙">
+<meta property="og:description" content="{{ (link.from_name ~ ' left') if link.from_name else 'Someone left' }} a little lantern on the balcony for you. Slide the door open, release it and catch some fireflies.">
+<meta property="og:image" content="{{ url_for('static', filename='og-night.png', _external=True) }}">
+<meta name="robots" content="noindex">
+<link rel="icon" href="{{ asset('icon-night.svg') }}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('garden.css') }}">
+<link rel="stylesheet" href="{{ asset('night.css') }}">
+</head>
+<body class="night" data-link="{{ link.id }}" data-to="{{ link.to_name }}" data-from="{{ link.from_name }}" data-msg="{{ link.msg if link.msg is not none else '' }}">
+<main id="stage" aria-label="Night balcony">
+  <div id="world"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <button id="lantern-hit" class="hit" type="button" aria-label="Release the lantern" hidden></button>
+  <div id="fireflies" aria-hidden="true"></div>
+  <div id="veil" aria-hidden="true"></div>
+
+  <div id="jar" aria-hidden="true" hidden>
+    <div class="jar-glow"></div>
+    <svg viewBox="0 0 120 150">
+      <rect x="30" y="6" width="60" height="16" rx="5" fill="#b98a5c"/>
+      <rect x="26" y="18" width="68" height="8" rx="4" fill="#9c7048"/>
+      <path d="M32 26 Q20 34 20 52 L20 128 Q20 144 36 144 L84 144 Q100 144 100 128 L100 52 Q100 34 88 26Z" fill="rgba(190,215,255,0.14)" stroke="rgba(220,235,255,0.55)" stroke-width="3"/>
+      <path d="M30 56 Q28 90 32 122" stroke="rgba(255,255,255,0.35)" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <g id="jar-bugs"></g>
+    </svg>
+    <div class="jar-count" id="jar-count">0 / 6</div>
+  </div>
+
+  <div id="room">
+    <div class="door-frame">
+      <div class="door-opening">
+        <div class="glass"><div class="handle"></div><div class="mullion"></div></div>
+      </div>
+    </div>
+    <div class="floor"></div>
+  </div>
+
+  <div id="candle" aria-hidden="true">
+    <div class="candle-glow"></div>
+    <div class="flame"><div class="flame-core"></div></div>
+    <svg viewBox="0 0 80 140">
+      <path class="c-body" d="M22 40 Q22 34 40 34 Q58 34 58 40 L58 118 L22 118Z" fill="#fbf1df"/>
+      <path class="c-top" d="M22 40 Q22 34 40 34 Q58 34 58 40 Q58 46 40 46 Q22 46 22 40Z" fill="#f3e3c7"/>
+      <path class="c-drip" d="M50 44 Q54 60 51 70" stroke="#f3e3c7" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <line x1="40" y1="26" x2="40" y2="37" stroke="#4a3a3a" stroke-width="2.5" stroke-linecap="round"/>
+      <ellipse cx="40" cy="122" rx="36" ry="9" fill="#a8806a"/>
+      <ellipse cx="40" cy="118" rx="30" ry="6" fill="#c69a7e"/>
+    </svg>
+  </div>
+
+  <div id="hint" class="pill" hidden><span class="arrows">⟶</span> Slide the balcony door open</div>
+  <div id="lantern-hint" class="pill" hidden>Tap the lantern to set it free 🏮</div>
+  <div id="catch-hint" class="pill" hidden>Catch the fireflies ✨ <b id="catch-count">0 / 6</b></div>
+  <div id="blow-hint" class="pill blow" hidden><span id="blow-text">Blow into your mic to put out the candle 🕯️</span> <button type="button" id="mic-btn" class="mic" aria-label="Use the microphone to blow out the candle">🎤</button></div>
+
+  <div id="wait" class="panel" hidden>
+    <div class="moon">🌇</div>
+    <h1>The stars aren't out yet</h1>
+    <p id="wait-text">This little night sky opens at 6:00 PM.</p>
+    <p class="countdown" id="countdown"></p>
+  </div>
+
+  <section id="card" class="panel" hidden aria-live="polite">
+    <p class="date" id="card-date"></p>
+    <h1 id="card-title">Good night 🌙</h1>
+    <p id="card-message"></p>
+    <p class="from" id="card-from" hidden></p>
+    <p class="dreams" id="card-dreams" hidden>Sweet dreams ✨</p>
+  </section>
+</main>
+<noscript><p style="padding:2rem;text-align:center;color:#fff">This little night sky needs JavaScript to glow.</p></noscript>
+<script src="{{ asset('night-messages.js') }}"></script>
+<script src="{{ asset('night.js') }}"></script>
+</body>
+</html>
