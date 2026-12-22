@@ -16,12 +16,12 @@
 <meta property="og:title" content="Good Morning ☀️">
 <meta property="og:description" content="Open the curtains, water today's flowers and get a warm good-morning message.">
 {% endif %}
-<meta property="og:image" content="{{ url_for('static', filename='og.png', _external=True) }}">
-<link rel="icon" href="{{ asset('icon.svg') }}" type="image/svg+xml">
+<meta property="og:image" content="{{ url_for('static', filename='img/og.png', _external=True) }}">
+<link rel="icon" href="{{ asset('img/icon.svg') }}" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('garden.css') }}">
+<link rel="stylesheet" href="{{ asset('css/garden.css') }}">
 </head>
 <body data-link="{{ link.id if link else '' }}" data-to="{{ link.to_name if link else '' }}" data-from="{{ link.from_name if link else '' }}" data-msg="{{ link.msg if link and link.msg is not none else '' }}">
 <main id="stage" aria-label="Morning garden">
@@ -45,7 +45,12 @@
     <p class="countdown" id="countdown"></p>
   </div>
 
+  <button type="button" id="sound-btn" class="sound-btn" aria-label="Mute sounds">🔊</button>
+  <div id="breeze-hint" class="pill top" hidden>Tap a flower ✨ or swipe for a breeze 🍃</div>
+  <button type="button" id="card-open" class="card-open" aria-label="Show the message" hidden>💌</button>
+
   <section id="card" class="panel" hidden aria-live="polite">
+    <button type="button" id="card-close" class="card-close" aria-label="Close the message">×</button>
     <p class="date" id="card-date"></p>
     <h1 id="card-title">Good morning ☀️</h1>
     <p id="card-message"></p>
@@ -53,7 +58,8 @@
   </section>
 </main>
 <noscript><p style="padding:2rem;text-align:center">This little garden needs JavaScript to bloom.</p></noscript>
-<script src="{{ asset('messages.js') }}"></script>
-<script src="{{ asset('garden.js') }}"></script>
+<script src="{{ asset('js/messages.js') }}"></script>
+<script src="{{ asset('js/garden-sound.js') }}"></script>
+<script src="{{ asset('js/garden.js') }}"></script>
 </body>
 </html>

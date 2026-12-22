@@ -113,7 +113,7 @@
     [2800, 1075, 'lavender', 1.02],
   ];
 
-  let svg, sun, plants = [];
+  let svg, sun, grass, plants = [];
 
   function buildScene() {
     svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, 'aria-hidden': 'true' }, world);
@@ -186,7 +186,7 @@
       el('ellipse', { class: 'bw r', cx: 9, cy: 0, rx: 10, ry: 13, fill: c }, g);
       el('rect', { x: -2, y: -9, width: 4, height: 18, rx: 2, fill: '#8a7780' }, g);
     });
-    const gr = rng(77), grass = el('g', {}, svg);
+    const gr = rng(77); grass = el('g', { class: 'bend' }, svg);
     for (let i = 0; i < 160; i++) {
       const x = gr() * W, y = 1150 + gr() * 60, h = 24 + gr() * 34, lean = (gr() - 0.5) * 18;
       el('path', { d: `M${x - 4},${y} Q${x + lean * 0.4},${y - h * 0.6} ${x + lean},${y - h} Q${x + lean * 0.2},${y - h * 0.5} ${x + 4},${y}Z`, fill: gr() > 0.5 ? '#9fd09c' : '#b1dbac' }, grass);
@@ -196,13 +196,17 @@
   function buildPlant(index, x, groundY, kindName, scale) {
     const kind = KINDS[kindName], r = rng(1000 + index * 97);
     const g = el('g', { transform: `translate(${x},${groundY}) scale(${scale})` }, svg);
-    const body = el('g', { class: 'sway', style: `animation-delay:-${r() * 5}s` }, g);
-    const stems = el('g', {}, body), leaves = el('g', {}, body), blooms = el('g', {}, body);
+    const ph = r() * 5;   // this plant's own timing in the idle breeze
+    const stems = el('g', {}, g), leaves = el('g', {}, g), blooms = el('g', {}, g);
     const stemH = 360 + r() * 90;
     const count = Math.round(lerp(kind.count[0], kind.count[1], r()));
-    el('path', { d: `M0,0 C${-10 + r() * 20},${-stemH * 0.3} ${-12 + r() * 24},${-stemH * 0.55} 0,${-stemH * 0.8}`, stroke: PALETTE.stem, 'stroke-width': 9, fill: 'none', 'stroke-linecap': 'round' }, stems);
+    // stems and leaves are kept with their rest shape so motionLoop() can bend them every frame
+    const stemArr = [], leafArr = [];
+    const stem = (pts, attrs) => stemArr.push({ pts, el: el('path', Object.assign({ d: `M${pts[0]} C${pts[1]} ${pts[2]} ${pts[3]}`, fill: 'none', 'stroke-linecap': 'round' }, attrs), stems) });
+    stem([[0, 0], [-10 + r() * 20, -stemH * 0.3], [-12 + r() * 24, -stemH * 0.55], [0, -stemH * 0.8]], { stroke: PALETTE.stem, 'stroke-width': 9 });
     const leaf = (lx, ly, ang, len) => {
       const lg = el('g', { transform: `translate(${lx},${ly}) rotate(${ang})` }, leaves);
+      leafArr.push({ g: lg, x: lx, y: ly, ang, r: 0, v: 0, ph: r() * 6 });
       el('path', { d: `M0,0 C${len * 0.3},${-len * 0.28} ${len * 0.75},${-len * 0.24} ${len},0 C${len * 0.75},${len * 0.24} ${len * 0.3},${len * 0.28} 0,0Z`, fill: r() > 0.5 ? PALETTE.leaf : PALETTE.leafDark }, lg);
       el('path', { d: `M4,0 L${len * 0.85},0`, stroke: PALETTE.vein, 'stroke-width': 2, fill: 'none', opacity: 0.6 }, lg);
     };
@@ -220,7 +224,7 @@
       const rr = radius * (Math.abs(u - 0.5) < 0.01 ? 1.05 : 0.82 + r() * 0.3);
       const fx = Math.sin(a) * rr, fy = fanTop - Math.cos(a) * rr;
       const ay = -stemH * (0.42 + 0.38 * (1 - Math.abs(u - 0.5) * 2));    // outer branches start lower
-      el('path', { d: `M0,${ay} C${fx * 0.15},${ay - 40} ${fx * 0.75},${fy + 50} ${fx},${fy}`, stroke: PALETTE.stemDark, 'stroke-width': rank === 0 ? 8 : 6, fill: 'none', 'stroke-linecap': 'round' }, stems);
+      stem([[0, ay], [fx * 0.15, ay - 40], [fx * 0.75, fy + 50], [fx, fy]], { stroke: PALETTE.stemDark, 'stroke-width': rank === 0 ? 8 : 6 });
       if (rank && r() > 0.35) leaf(fx * 0.45, (ay + fy) / 2 + 10, fx < 0 ? -160 + r() * 20 : -20 - r() * 20, 38 + r() * 18);
       const size = lerp(kind.size[0], kind.size[1], r()) * (rank === 0 ? 1.12 : 1);
       flowers.push(buildFlower(blooms, kind, fx, fy, size, r));
@@ -228,7 +232,7 @@
     });
     // the plant's bounds in scene units (for the camera and the watering can)
     const bounds = { x: x + minX * scale, y: groundY + minY * scale, w: (maxX - minX) * scale, h: (-minY) * scale, groundY };
-    return { index, kind: kindName, g, flowers, bounds, decoBloom: 0.55 + r() * 0.45 };
+    return { index, kind: kindName, g, flowers, bounds, decoBloom: 0.55 + r() * 0.45, stemH, stemArr, leafArr, x0: x, ph, a: 0, v: 0 };
   }
 
   function buildFlower(parent, kind, x, y, size, r) {
@@ -253,7 +257,7 @@
         dots.push(el('circle', { cx: Math.cos(a) * d, cy: Math.sin(a) * d, r: kind.center.r * size * 0.12, fill: kind.center.dots }, center));
       }
     }
-    const f = { g, sepals, petals, center, size, x, y, kind, b: -1 };
+    const f = { g, sepals, petals, center, size, x, y, kind, b: -1, px: x, py: y, rot: 0, sc: 1, m: { r: 0, v: 0 } };
     setBloom(f, 0);
     return f;
   }
@@ -268,8 +272,10 @@
     });
     f.sepals.setAttribute('opacity', lerp(1, 0.35, e));
     if (f.center) f.center.setAttribute('transform', `scale(${clamp((e - 0.25) / 0.75)})`);
-    f.g.setAttribute('transform', `translate(${f.x},${f.y}) scale(${lerp(0.82, 1, backOut(clamp(b)))})`);
+    f.sc = lerp(0.82, 1, backOut(clamp(b)));
+    placeFlower(f);
   }
+  function placeFlower(f) { f.g.setAttribute('transform', `translate(${f.px},${f.py}) rotate(${f.rot}) scale(${f.sc})`); }
 
   // ---------------------------------------------------------------- camera
   let cam = { x: W / 2, y: H * 0.58, s: 1 };
@@ -317,11 +323,13 @@
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i];
         p.life -= dt; p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot = (p.rot || 0) + (p.spin || 0) * dt;
+        if (p.wob) p.x += Math.sin(p.life * 2.6 + p.seed) * p.wob * dt;   // pollen sways as it drifts
         if (p.life <= 0 || (p.stopY && p.y > p.stopY)) { parts.splice(i, 1); continue; }
         ctx.globalAlpha = clamp(p.life / p.max) * (p.alpha || 1);
         ctx.fillStyle = p.c;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
         if (p.kind === 'drop') { ctx.beginPath(); ctx.ellipse(0, 0, p.r * 0.7, p.r, 0, 0, Math.PI * 2); ctx.fill(); }
+        else if (p.kind === 'pollen') { ctx.beginPath(); ctx.arc(0, 0, p.r * 2.6, 0, Math.PI * 2); ctx.globalAlpha *= 0.25; ctx.fill(); ctx.globalAlpha *= 4; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill(); }
         else if (p.kind === 'petal') { ctx.beginPath(); ctx.ellipse(0, 0, p.r * 0.55, p.r, 0, 0, Math.PI * 2); ctx.fill(); }
         else { ctx.beginPath(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; ctx.lineTo(Math.cos(a) * p.r, Math.sin(a) * p.r); ctx.lineTo(Math.cos(a + Math.PI / 4) * p.r * 0.35, Math.sin(a + Math.PI / 4) * p.r * 0.35); } ctx.fill(); }
         ctx.restore();
@@ -338,13 +346,15 @@
     can = document.createElementNS(NS, 'svg');
     can.setAttribute('viewBox', '0 0 200 160');
     can.setAttribute('aria-hidden', 'true');
-    Object.assign(can.style, { position: 'absolute', width: '150px', height: '120px', zIndex: 7, pointerEvents: 'none', transformOrigin: '70% 60%', transition: 'transform 0.35s ease, opacity 0.6s ease', opacity: 0 });
-    el('path', { d: 'M40,60 Q30,20 70,24 L130,24 Q165,20 160,60 L150,140 Q148,150 138,150 L62,150 Q52,150 50,140Z', fill: '#bfe3ea' }, can);
-    el('path', { d: 'M150,70 Q190,50 196,18', stroke: '#bfe3ea', 'stroke-width': 14, fill: 'none', 'stroke-linecap': 'round' }, can);
-    el('ellipse', { cx: 194, cy: 16, rx: 12, ry: 7, fill: '#a9d6df', transform: 'rotate(-30 194 16)' }, can);
-    el('path', { d: 'M56,40 Q60,4 100,4 Q140,4 144,40', stroke: '#a9d6df', 'stroke-width': 10, fill: 'none', 'stroke-linecap': 'round' }, can);
-    el('rect', { x: 58, y: 80, width: 84, height: 12, rx: 6, fill: '#ffd9c7' }, can);
-    el('circle', { cx: 100, cy: 108, r: 14, fill: '#fff' , opacity: 0.6 }, can);
+    Object.assign(can.style, { position: 'absolute', width: '150px', height: '120px', zIndex: 7, pointerEvents: 'none', transformOrigin: '30% 60%', transition: 'transform 0.35s ease, opacity 0.6s ease', opacity: 0 });
+    // drawn with the spout on the right, then mirrored: the can sits right of the flowers, spout toward them
+    const g = el('g', { transform: 'translate(200,0) scale(-1,1)' }, can);
+    el('path', { d: 'M40,60 Q30,20 70,24 L130,24 Q165,20 160,60 L150,140 Q148,150 138,150 L62,150 Q52,150 50,140Z', fill: '#bfe3ea' }, g);
+    el('path', { d: 'M150,70 Q190,50 196,18', stroke: '#bfe3ea', 'stroke-width': 14, fill: 'none', 'stroke-linecap': 'round' }, g);
+    el('ellipse', { cx: 194, cy: 16, rx: 12, ry: 7, fill: '#a9d6df', transform: 'rotate(-30 194 16)' }, g);
+    el('path', { d: 'M56,40 Q60,4 100,4 Q140,4 144,40', stroke: '#a9d6df', 'stroke-width': 10, fill: 'none', 'stroke-linecap': 'round' }, g);
+    el('rect', { x: 58, y: 80, width: 84, height: 12, rx: 6, fill: '#ffd9c7' }, g);
+    el('circle', { cx: 100, cy: 108, r: 14, fill: '#fff' , opacity: 0.6 }, g);
     stage.appendChild(can);
   }
   function placeCan(plant) {
@@ -352,11 +362,11 @@
     const p = toScreen(b.x + b.w * 0.92, b.y - 30);
     const x = clamp(p.x - 20, 8, stage.clientWidth - 160), y = clamp(p.y - 110, 10, stage.clientHeight - 200);
     can.style.left = x + 'px'; can.style.top = y + 'px';
-    // the spout tip (194,16 in the can's own units) on screen, including the CSS tilt while watering
+    // the spout tip (194,16 drawn, 6,16 after the mirror, in the can's own units) on screen, including the CSS tilt while watering
     can._spout = () => {
       const m = can.getScreenCTM(), st = stage.getBoundingClientRect();
-      if (!m) { const r = can.getBoundingClientRect(); return { x: r.right - st.left, y: r.top - st.top }; }
-      const pt = new DOMPoint(194, 16).matrixTransform(m);
+      if (!m) { const r = can.getBoundingClientRect(); return { x: r.left - st.left, y: r.top - st.top }; }
+      const pt = new DOMPoint(6, 16).matrixTransform(m);
       return { x: pt.x - st.left, y: pt.y - st.top };
     };
   }
@@ -384,7 +394,168 @@
     if (fromName) { const f = $('card-from'); f.textContent = `— with love, ${fromName}`; f.hidden = false; }
     const card = $('card');
     card.hidden = false;
+    $('card-open').hidden = true;
     requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('show')));
+    if (!entry.breezed) setTimeout(() => { if (!entry.breezed) $('breeze-hint').hidden = false; }, 2500);
+  }
+  function closeCard() {
+    const card = $('card');
+    card.classList.remove('show');
+    setTimeout(() => { if (!card.classList.contains('show')) { card.hidden = true; $('card-open').hidden = false; } }, 500);
+  }
+
+  // ---------------------------------------------------------------- breeze (after the greeting): swipe sideways
+  // Every plant gets a push that travels across the garden in the swipe's direction, then springs back;
+  // the grass leans and petals and leaves blow across.
+  const grassSpring = { a: 0, v: 0 };
+  let breezeRunning = false;
+  function gust(dir, strength, fromX) {
+    strength = clamp(strength, 0.35, 1);
+    GardenSound.gust(strength);
+    if (!entry.breezed) { entry.breezed = true; save(); $('breeze-hint').hidden = true; }
+    const sw = stage.clientWidth, start = fromX == null ? (dir > 0 ? 0 : sw) : fromX;
+    plants.forEach(p => {
+      const r = p.g.getBoundingClientRect(), px = r.left + r.width / 2;
+      const delay = Math.max(0, dir * (px - start)) / 1400;           // the wave reaches far plants later
+      setTimeout(() => { p.v += dir * strength * (55 + Math.random() * 20); runBreeze(); }, delay * 1000);
+    });
+    grassSpring.v += dir * strength * 40;
+    // petals shaken loose from open flowers, and a few leaves carried along
+    plants.forEach(p => p.flowers.forEach(f => {
+      if (f.b < 0.5 || Math.random() > 0.35 * strength) return;
+      const rect = f.g.getBoundingClientRect(), colors = f.kind.rings.map(ring => ring.c);
+      for (let i = 0; i < 1 + Math.floor(Math.random() * 2); i++) {
+        parts.push({ kind: 'petal', x: rect.left + rect.width * Math.random(), y: rect.top + rect.height * Math.random(),
+          vx: dir * (140 + Math.random() * 220) * strength, vy: -30 + Math.random() * 50, g: 35,
+          r: 4 + Math.random() * 4, c: colors[i % colors.length], life: 2.6, max: 2.6, spin: (Math.random() - 0.5) * 10 });
+      }
+    }));
+    for (let i = 0; i < Math.round(4 + strength * 6); i++) {
+      parts.push({ kind: 'petal', x: dir > 0 ? -20 - Math.random() * 120 : sw + 20 + Math.random() * 120, y: stage.clientHeight * (0.2 + Math.random() * 0.6),
+        vx: dir * (380 + Math.random() * 260) * strength, vy: -20 + Math.random() * 40, g: 25,
+        r: 6 + Math.random() * 4, c: Math.random() > 0.5 ? PALETTE.leaf : PALETTE.leafDark, life: 3, max: 3, spin: (Math.random() - 0.5) * 8 });
+    }
+    runFx();
+    runBreeze();
+  }
+  // ---------------------------------------------------------------- plant motion
+  // Each stem bends along its length (the top most, the base stays put); flower heads and leaves follow the lean
+  // on their own springs, so they lag behind, nod and overshoot. An idle breeze rolls across the garden all the time;
+  // gusts (p.a: tip bend in degrees, on a spring) add to it.
+  const D = Math.PI / 180;
+  function bendPoint(p, A, x, y) {           // A: tip bend in radians -> bent point + the stem's lean there (degrees)
+    const s = Math.max(0, -y) / p.stemH;
+    return [x + p.stemH * A * s * s * 0.55, y + p.stemH * A * A * s * s * s * 0.15, A * s * 1.1 / D];
+  }
+  const follow = (o, target, k, c, dt) => { o.v += (k * (target - o.r) - c * o.v) * dt; o.r += o.v * dt; return o.r; };
+  const fmt = n => n.toFixed(1);
+  function posePlant(p, A, dt, t) {
+    p.stemArr.forEach(st => {
+      const q = st.pts.map(([x, y]) => bendPoint(p, A, x, y));
+      st.el.setAttribute('d', `M${fmt(q[0][0])},${fmt(q[0][1])} C${fmt(q[1][0])},${fmt(q[1][1])} ${fmt(q[2][0])},${fmt(q[2][1])} ${fmt(q[3][0])},${fmt(q[3][1])}`);
+    });
+    const flutter = Math.min(7, Math.abs(p.v) * 0.12);   // leaves flap while the plant is moving fast
+    p.leafArr.forEach(l => {
+      const [x, y, lean] = bendPoint(p, A, l.x, l.y);
+      const r = follow(l, lean + Math.sin(t * 4.3 + l.ph) * (0.8 + flutter), 26, 3, dt);   // floppy
+      l.g.setAttribute('transform', `translate(${fmt(x)},${fmt(y)}) rotate(${fmt(l.ang + r)})`);
+    });
+    p.flowers.forEach(f => {
+      const [x, y, lean] = bendPoint(p, A, f.x, f.y);
+      f.px = fmt(x); f.py = fmt(y); f.rot = fmt(follow(f.m, lean * 1.3, 45, 5, dt));   // heavy head: lags, then nods
+      placeFlower(f);
+    });
+  }
+  let motionOn = false, calmUntil = 0;
+  function runBreeze() {
+    calmUntil = performance.now() + 3000;
+    if (motionOn) return;
+    motionOn = true;
+    let last = performance.now();
+    const step = now => {
+      const dt = Math.min(0.033, (now - last) / 1000), t = now / 1000; last = now;
+      plants.concat([grassSpring]).forEach(sp => {
+        sp.v += (-30 * sp.a - 3.5 * sp.v) * dt;                       // gusts spring back, with damping
+        sp.a = clamp(sp.a + sp.v * dt, -22, 22);
+      });
+      plants.forEach(p => {
+        // idle breeze: two slow waves travelling left to right, so neighbours move a little out of step
+        const idle = reduce ? 0 : 1.6 * Math.sin(t * 0.8 - p.x0 * 0.0025 + p.ph) + 0.9 * Math.sin(t * 2.1 - p.x0 * 0.006);
+        posePlant(p, (p.a + idle) * D, dt, t);
+      });
+      grass.style.transform = `skewX(${fmt(-grassSpring.a * 1.2)}deg)`;
+      if (!reduce || now < calmUntil) requestAnimationFrame(step); else motionOn = false;
+    };
+    requestAnimationFrame(step);
+  }
+  function setupBreeze() {
+    let down = null, lastGust = 0;
+    const canBlow = e => phase === 'done' && !(e.target.closest && e.target.closest('#card, button'));
+    stage.addEventListener('pointerdown', e => { if (canBlow(e)) down = { x: e.clientX, y: e.clientY, x0: e.clientX, t: performance.now(), t0: performance.now() }; });
+    stage.addEventListener('pointermove', e => {
+      if (!down) return;
+      if (Math.abs(e.clientX - down.x0) > 12) down.moved = true;
+      const dx = e.clientX - down.x, ms = performance.now() - down.t;
+      if (Math.abs(dx) < 50 || performance.now() - lastGust < 300) return;
+      gust(Math.sign(dx), Math.abs(dx) / Math.max(40, ms) / 1.5, down.x);   // faster swipe, stronger gust
+      lastGust = performance.now();
+      Object.assign(down, { x: e.clientX, t: lastGust });            // a long swipe can send another gust
+    });
+    const up = () => { down = null; };
+    stage.addEventListener('pointerup', e => {                         // a short, still press is a tap
+      if (down && !down.moved && performance.now() - down.t0 < 500) tapFlower(e.clientX, e.clientY);
+      down = null;
+    });
+    stage.addEventListener('pointercancel', up);
+    window.addEventListener('keydown', e => {
+      if (phase !== 'done' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault(); gust(e.key === 'ArrowRight' ? 1 : -1, 0.8);
+    });
+    $('card-close').addEventListener('click', closeCard);
+    $('card-open').addEventListener('click', showCard);
+  }
+
+  // ---------------------------------------------------------------- tap a flower (after the greeting)
+  // The flower nods, lets out a puff of glowing pollen that drifts up like scent, and a little compliment floats away.
+  const COMPLIMENTS = [
+    'You are amazing ✨', "Today is your day 🌞", 'You make things bloom 🌸', 'The world is better with you in it',
+    'You are doing great 💛', 'Your smile is sunshine ☀️', 'You are so loved 💕', 'Something good is coming your way 🍀',
+    'You are stronger than you think 🌱', 'You light up every room', 'Be proud of yourself today 🌼',
+    'You deserve good things 🎀', 'Keep shining 🌟', 'You are one of a kind 🌷', 'Your kindness matters 🤍',
+    'Bloom at your own pace 🌻', 'You make people happy 😊', 'Today will be lovely 🌈',
+  ];
+  let compDeck = [];
+  function nextCompliment() {   // goes through all of them (shuffled) before repeating
+    if (!compDeck.length) compDeck = COMPLIMENTS.map((_, i) => i).sort(() => Math.random() - 0.5);
+    return COMPLIMENTS[compDeck.pop()];
+  }
+  function tapFlower(cx, cy) {
+    let best = null, bestD = Infinity;
+    plants.forEach(p => p.flowers.forEach(f => {
+      if (f.b < 0.5) return;
+      const r = f.g.getBoundingClientRect(), fx = r.left + r.width / 2, fy = r.top + r.height / 2, d = Math.hypot(cx - fx, cy - fy);
+      if (d < Math.max(r.width, r.height) * 0.6 && d < bestD) { best = { f, fx, fy, r }; bestD = d; }
+    }));
+    if (!best) return;
+    const { f, fx, fy, r } = best, st = stage.getBoundingClientRect(), x = fx - st.left, y = fy - st.top;
+    f.m.v += (Math.random() > 0.5 ? 1 : -1) * 140;                     // nod
+    if (navigator.vibrate) navigator.vibrate(8);
+    GardenSound.pollen();
+    const glow = ['#ffd24a', '#ffbf2e', '#ffe680'];   // warm enough to show against the pale sky
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, rad = Math.random() * r.width * 0.25;
+      parts.push({ kind: 'pollen', x: x + Math.cos(a) * rad, y: y + Math.sin(a) * rad, vx: (Math.random() - 0.5) * 40, vy: -25 - Math.random() * 45,
+        g: -6, wob: 18 + Math.random() * 22, seed: Math.random() * 9, r: 2 + Math.random() * 2.2, c: glow[i % glow.length],
+        life: 2.2 + Math.random() * 1.6, max: 3.8, alpha: 0.95 });
+    }
+    runFx();
+    const t = document.createElement('div');
+    t.className = 'compliment';
+    t.textContent = nextCompliment();
+    t.style.left = `${clamp(x, 110, stage.clientWidth - 110)}px`;
+    t.style.top = `${Math.max(40, y - r.height * 0.5)}px`;
+    t.addEventListener('animationend', () => t.remove());
+    stage.appendChild(t);
   }
 
   function celebrate() {
@@ -410,6 +581,8 @@
     can.style.transform = 'rotate(0deg)';
     can.style.opacity = 0;
     renderTarget(1);
+    GardenSound.waterStop();
+    GardenSound.bloom();
     celebrate();
     if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
     await sleep(1100);
@@ -440,6 +613,7 @@
     holding = true;
     $('water-hint').hidden = true;
     can.style.transform = 'rotate(-32deg)';
+    GardenSound.waterStart();
     lastTick = performance.now();
     runFx();
     requestAnimationFrame(waterLoop);
@@ -448,6 +622,7 @@
     if (!holding) return;
     holding = false;
     can.style.transform = 'rotate(0deg)';
+    GardenSound.waterStop();
     save();
     if (phase === 'water' && entry.p < 1) $('water-hint').hidden = false;
   }
@@ -484,6 +659,7 @@
   async function openCurtains() {
     if (phase !== 'curtains') return;
     phase = 'opening';
+    GardenSound.curtains(true);
     const from = openness;
     await animate(700 * (1 - from) + 200, t => renderCurtains(lerp(from, 1, easeOut(t))));
     curtains.classList.add('gone');
@@ -545,6 +721,8 @@
     plants.forEach(p => { if (p !== target) p.flowers.forEach(f => setBloom(f, p.decoBloom * (0.7 + Math.random() * 0.3))); });
     renderTarget(entry.done ? 1 : entry.p);
     buildCan();
+    setupBreeze();
+    runBreeze();
     sizeCanvas();
     applyCam(overviewCam());
 
@@ -561,6 +739,7 @@
 
     if (entry.done) {                         // already bloomed today: curtains stay open all day
       curtains.hidden = true;
+      GardenSound.curtains(false);
       revealGarden(false);
       return;
     }

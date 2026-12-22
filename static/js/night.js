@@ -248,6 +248,7 @@
     requestAnimationFrame(skyLoop);
   }
   function shootingStar() {
+    NightSound.star();
     const [x0, x1] = visibleRangeX(), r = Math.random, dir = r() > 0.5 ? 1 : -1;
     const sx = x0 + (dir > 0 ? 0.05 : 0.45) * (x1 - x0) + r() * 0.5 * (x1 - x0), sy = 40 + r() * 260;
     const ang = (18 + r() * 22) * Math.PI / 180, dist = 380 + r() * 320, tail = 140 + r() * 90, ms = 750 + r() * 450;
@@ -314,6 +315,7 @@
   async function openDoor(animated) {
     phase = 'stepping';
     hide('hint');
+    NightSound.door(animated);
     if (animated) {
       const from = slide;
       await animate(650 * (1 - from) + 200, t => renderDoor(lerp(from, 1, easeOut(t))));
@@ -364,6 +366,7 @@
     phase = 'rising';
     hide('lantern-hit'); hide('lantern-hint');
     if (navigator.vibrate) navigator.vibrate(15);
+    NightSound.lantern();
     entry.lantern = true; save();
     const sway = look.windDir;
     animate(11000, t => {
@@ -423,6 +426,7 @@
     if (f.caught || phase !== 'catch') return;
     f.caught = true; f.d.classList.add('caught');
     if (navigator.vibrate) navigator.vibrate(12);
+    NightSound.caught(entry.caught);
     sparkle(f.x, f.y, 8);
     const from = { x: f.x, y: f.y }, to = jarMouth(), lift = Math.min(from.y, to.y) - 80;
     await animate(750, t => {
@@ -457,7 +461,7 @@
     phase = 'message';
     entry.done = true; save();
     jar.querySelector('.jar-glow').style.opacity = 1;
-    if (animated) { const m = jarMouth(); sparkle(m.x, m.y + 40, 20); if (navigator.vibrate) navigator.vibrate([20, 60, 30]); }
+    if (animated) { const m = jarMouth(); sparkle(m.x, m.y + 40, 20); if (navigator.vibrate) navigator.vibrate([20, 60, 30]); NightSound.done(); }
     showCard();
     if (entry.blown) { blowOut(false); return; }
     await sleep(animated ? 1800 : 600);
@@ -477,6 +481,7 @@
     entry.blown = true; save();
     if (animated) {
       if (navigator.vibrate) navigator.vibrate(25);
+      NightSound.puff();
       const r = candle.getBoundingClientRect(), s = stage.getBoundingClientRect(), x = r.left - s.left + r.width / 2, y = r.top - s.top + 30;
       for (let i = 0; i < 26; i++) {
         setTimeout(() => {
@@ -532,8 +537,9 @@
       let loud = 0, stopped = false;
       $('mic-btn').classList.add('listening');
       micAllowed = true;
+      NightSound.duck(true);
       blowHint('Blow into your mic to put out the candle 🕯️');
-      micStop = () => { stopped = true; stream.getTracks().forEach(t => t.stop()); ac.close(); $('mic-btn').classList.remove('listening'); micStop = null; };
+      micStop = () => { stopped = true; stream.getTracks().forEach(t => t.stop()); ac.close(); $('mic-btn').classList.remove('listening'); micStop = null; NightSound.duck(false); };
       const listen = () => {
         if (stopped) return;
         an.getByteFrequencyData(buf);
@@ -580,6 +586,7 @@
   }
 
   function init() {
+    NightSound.setWind(look.wind);
     buildScene();
     dressCandle();
     startSky();
@@ -599,7 +606,7 @@
 
     if (!isNight() && !entry.door && !entry.done) { waitForNight(); return; }
     if (!entry.blown) askMicPermission();
-    if (entry.done || entry.door) { room.hidden = true; readyLantern(); if (entry.done) phase = 'done'; return; }
+    if (entry.done || entry.door) { NightSound.door(false); room.hidden = true; readyLantern(); if (entry.done) phase = 'done'; return; }
     setupDoor();
     show('hint');
   }

@@ -97,6 +97,8 @@ body.night #world svg { width: 100%; height: 100%; display: block; }
     font-size: 14px; line-height: 1.35; padding: 10px 8px 10px 16px; justify-content: space-between; }
 }
 
+.night .sound-btn { background: rgba(30, 26, 54, 0.6); box-shadow: inset 0 0 0 1px rgba(255, 217, 138, 0.25); }
+@media (max-width: 699px) { .night .pill.blow { right: 62px; } }   /* phones: the candle hint at the top leaves room for 🔊 */
 .mic { border: 0; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 217, 138, 0.18); cursor: pointer; font-size: 17px; }
 .mic.listening { background: #ffd98a; animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.12); } }

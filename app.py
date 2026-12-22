@@ -1,6 +1,6 @@
 """Greet: an interactive good-morning garden (greet.yosavi.com).
 
-The whole experience runs in the browser (static/garden.js) and keeps its state in localStorage. The server only
+The whole experience runs in the browser (static/js/garden.js) and keeps its state in localStorage. The server only
 does two things:
 - serves the garden at /g/<id> (a greeting addressed to someone); / just says gardens are by invitation
 - creates greeting links that work only until midnight of the day they were made (the sender's local midnight,

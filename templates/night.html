@@ -8,14 +8,14 @@
 <meta name="description" content="{{ (link.from_name ~ ' left') if link.from_name else 'Someone left' }} a little lantern on the balcony for you. Slide the door open.">
 <meta property="og:title" content="Good night, {{ link.to_name }} 🌙">
 <meta property="og:description" content="{{ (link.from_name ~ ' left') if link.from_name else 'Someone left' }} a little lantern on the balcony for you. Slide the door open, release it and catch some fireflies.">
-<meta property="og:image" content="{{ url_for('static', filename='og-night.png', _external=True) }}">
+<meta property="og:image" content="{{ url_for('static', filename='img/og-night.png', _external=True) }}">
 <meta name="robots" content="noindex">
-<link rel="icon" href="{{ asset('icon-night.svg') }}" type="image/svg+xml">
+<link rel="icon" href="{{ asset('img/icon-night.svg') }}" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('garden.css') }}">
-<link rel="stylesheet" href="{{ asset('night.css') }}">
+<link rel="stylesheet" href="{{ asset('css/garden.css') }}">
+<link rel="stylesheet" href="{{ asset('css/night.css') }}">
 </head>
 <body class="night" data-link="{{ link.id }}" data-to="{{ link.to_name }}" data-from="{{ link.from_name }}" data-msg="{{ link.msg if link.msg is not none else '' }}">
 <main id="stage" aria-label="Night balcony">
@@ -59,6 +59,7 @@
     </svg>
   </div>
 
+  <button type="button" id="sound-btn" class="sound-btn" aria-label="Mute sounds">🔊</button>
   <div id="hint" class="pill" hidden><span class="arrows">⟶</span> Slide the balcony door open</div>
   <div id="lantern-hint" class="pill" hidden>Tap the lantern to set it free 🏮</div>
   <div id="catch-hint" class="pill" hidden>Catch the fireflies ✨ <b id="catch-count">0 / 6</b></div>
@@ -80,7 +81,8 @@
   </section>
 </main>
 <noscript><p style="padding:2rem;text-align:center;color:#fff">This little night sky needs JavaScript to glow.</p></noscript>
-<script src="{{ asset('night-messages.js') }}"></script>
-<script src="{{ asset('night.js') }}"></script>
+<script src="{{ asset('js/night-messages.js') }}"></script>
+<script src="{{ asset('js/night-sound.js') }}"></script>
+<script src="{{ asset('js/night.js') }}"></script>
 </body>
 </html>

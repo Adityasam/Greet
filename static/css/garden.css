@@ -83,6 +83,22 @@ body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; 
 #card .date { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rose-deep); }
 #card-message { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink); }
 #card .from { margin: 14px 0 0; font-family: var(--display); font-size: 18px; color: #7b5a69; }
+.card-close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 0; border-radius: 50%; padding: 0;
+  background: rgba(229, 143, 166, 0.12); color: #9b7586; font: 700 20px/30px var(--body); cursor: pointer; }
+.card-close:hover { background: rgba(229, 143, 166, 0.22); }
+.card-open { position: absolute; z-index: 14; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
+  width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--card); font-size: 22px; cursor: pointer;
+  box-shadow: 0 10px 30px rgba(120, 70, 90, 0.22); }
+.sound-btn { position: absolute; z-index: 15; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
+  width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 250, 245, 0.75); font-size: 18px; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(120, 70, 90, 0.15); }
+.compliment { position: absolute; z-index: 13; transform: translate(-50%, 0); pointer-events: none; white-space: nowrap;
+  padding: 7px 14px; border-radius: 999px; background: rgba(255, 250, 240, 0.82); color: #6b4b5a;
+  font: 600 16px var(--display); box-shadow: 0 6px 20px rgba(120, 70, 90, 0.15); animation: compliment 2.8s ease-out forwards; }
+@keyframes compliment { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.9); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60px); } }
+.pill.top { top: calc(18px + env(safe-area-inset-top)); bottom: auto; }
+.bend { transform-box: fill-box; transform-origin: 50% 100%; }
 #card .actions { margin-top: 18px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .btn {
   display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; border: 0;
@@ -104,11 +120,9 @@ body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; 
 .butterfly .bw.l { transform-origin: 100% 50%; } .butterfly .bw.r { transform-origin: 0 50%; }
 @keyframes bflap { to { transform: scaleX(0.25); } }
 @keyframes flutter { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(60px, -40px); } 50% { transform: translate(120px, 10px); } 75% { transform: translate(50px, 30px); } }
-.sway { animation: sway 5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
-@keyframes sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
 .sunrays { animation: spin 60s linear infinite; transform-box: fill-box; transform-origin: 50% 50%; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .bird, .butterfly, .sway, .sunrays, .pill, .wing, .bw { animation: none !important; }
+  .cloud, .bird, .butterfly, .sunrays, .pill, .wing, .bw { animation: none !important; }
 }
